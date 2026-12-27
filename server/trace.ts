@@ -74,7 +74,7 @@ const comparableUnsealedRootCallKey = (
   !parent && (call.kind === 'action' || call.kind === 'service') && !call.sealed
     ? `${call.name}\0${args ?? ''}`
     : undefined
-const SECRET = /secret|token|password|key|auth/i
+const SECRET = /secret|token|password|key|auth|credential|refresh|access/i
 
 function failure(error: unknown, credentials: boolean) {
   if (credentials) return error instanceof Error ? error.name : typeof error

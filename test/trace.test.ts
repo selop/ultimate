@@ -699,6 +699,15 @@ it('summarises values: secret keys redacted, long values cut, unserializable sai
   expect(summary(undefined)).toBe(undefined)
 })
 
+it('redacts a credential store passed as an argument', () => {
+  const oauth = { type: 'oauth', refresh: 'sk-ant-ort01-x', access: 'sk-ant-oat01-x', expires: 1 }
+  const text = summary([{ credentials: { store: { readState: { data: { anthropic: oauth } } } } }])!
+  expect(text).not.toContain('sk-ant-')
+  expect(summary(oauth)).toBe(
+    '{"type":"oauth","refresh":"[redacted]","access":"[redacted]","expires":1}',
+  )
+})
+
 type Execute = (
   args: object,
   api: { conversationId: number; taskId: number; callId: string },
