@@ -349,13 +349,20 @@ it('shows a reload card instead of halting when core page code throws', async ()
   expect(agent.snapshot().some((entry) => entry.label === 'Reload page')).toBe(true)
 })
 
+let touchClock = 0
+
 function dispatchTouch(
   target: EventTarget,
   type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel',
   points: Array<{ clientX: number; clientY: number }>,
 ) {
   const event = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperty(event, 'touches', { value: points })
+  touchClock += 100
+  Object.defineProperties(event, {
+    touches: { value: type === 'touchend' ? [] : points },
+    changedTouches: { value: points },
+    timeStamp: { value: touchClock },
+  })
   target.dispatchEvent(event)
   flush()
 }
@@ -377,13 +384,14 @@ function setHorizontalScroll(
 it('yields right-overlay swipe-to-close while a horizontally scrollable child can still scroll left', () => {
   const onClose = vi.fn<() => void>()
   const container = renderSolid(() => (
-    <Overlay onClose={onClose} open side="right">
+    <Overlay onClose={onClose} onOpen={() => {}} open side="right">
       <div data-outside>outside</div>
       <div data-scroller>
         <code data-inner>wide code</code>
       </div>
     </Overlay>
   ))
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300)
   const aside = container.querySelector('aside')!
   const scroller = container.querySelector<HTMLElement>('[data-scroller]')!
   const inner = container.querySelector<HTMLElement>('[data-inner]')!
@@ -393,7 +401,7 @@ it('yields right-overlay swipe-to-close while a horizontally scrollable child ca
   dispatchTouch(inner, 'touchstart', [{ clientX: 100, clientY: 50 }])
   dispatchTouch(inner, 'touchmove', [{ clientX: 180, clientY: 50 }])
   expect(aside.style.transform).toBe('')
-  dispatchTouch(inner, 'touchend', [])
+  dispatchTouch(inner, 'touchend', [{ clientX: 180, clientY: 50 }])
   expect(onClose).not.toHaveBeenCalled()
 
   scroller.scrollLeft = 0
@@ -401,31 +409,32 @@ it('yields right-overlay swipe-to-close while a horizontally scrollable child ca
   dispatchTouch(inner, 'touchmove', [{ clientX: 70, clientY: 50 }])
   dispatchTouch(inner, 'touchmove', [{ clientX: 190, clientY: 50 }])
   expect(aside.style.transform).toBe('')
-  dispatchTouch(inner, 'touchend', [])
+  dispatchTouch(inner, 'touchend', [{ clientX: 190, clientY: 50 }])
   expect(onClose).not.toHaveBeenCalled()
 
   dispatchTouch(inner, 'touchstart', [{ clientX: 100, clientY: 50 }])
   dispatchTouch(inner, 'touchmove', [{ clientX: 180, clientY: 50 }])
   expect(aside.style.transform).toBe('translateX(80px)')
-  dispatchTouch(inner, 'touchend', [])
+  dispatchTouch(inner, 'touchend', [{ clientX: 180, clientY: 50 }])
   expect(onClose).toHaveBeenCalledTimes(1)
 
   dispatchTouch(outside, 'touchstart', [{ clientX: 100, clientY: 50 }])
   dispatchTouch(outside, 'touchmove', [{ clientX: 180, clientY: 50 }])
   expect(aside.style.transform).toBe('translateX(80px)')
-  dispatchTouch(outside, 'touchend', [])
+  dispatchTouch(outside, 'touchend', [{ clientX: 180, clientY: 50 }])
   expect(onClose).toHaveBeenCalledTimes(2)
 })
 
 it('yields left-overlay swipe-to-close while a horizontally scrollable child can still scroll right', () => {
   const onClose = vi.fn<() => void>()
   const container = renderSolid(() => (
-    <Overlay onClose={onClose} open side="left">
+    <Overlay onClose={onClose} onOpen={() => {}} open side="left">
       <div data-scroller>
         <code data-inner>wide code</code>
       </div>
     </Overlay>
   ))
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300)
   const aside = container.querySelector('aside')!
   const scroller = container.querySelector<HTMLElement>('[data-scroller]')!
   const inner = container.querySelector<HTMLElement>('[data-inner]')!
@@ -434,24 +443,25 @@ it('yields left-overlay swipe-to-close while a horizontally scrollable child can
   dispatchTouch(inner, 'touchstart', [{ clientX: 200, clientY: 50 }])
   dispatchTouch(inner, 'touchmove', [{ clientX: 120, clientY: 50 }])
   expect(aside.style.transform).toBe('')
-  dispatchTouch(inner, 'touchend', [])
+  dispatchTouch(inner, 'touchend', [{ clientX: 120, clientY: 50 }])
   expect(onClose).not.toHaveBeenCalled()
 
   scroller.scrollLeft = 400
   dispatchTouch(inner, 'touchstart', [{ clientX: 200, clientY: 50 }])
   dispatchTouch(inner, 'touchmove', [{ clientX: 120, clientY: 50 }])
   expect(aside.style.transform).toBe('translateX(-80px)')
-  dispatchTouch(inner, 'touchend', [])
+  dispatchTouch(inner, 'touchend', [{ clientX: 120, clientY: 50 }])
   expect(onClose).toHaveBeenCalledOnce()
 })
 
 it('ignores multi-touch gestures and cancels an active drag when a second finger lands', () => {
   const onClose = vi.fn<() => void>()
   const container = renderSolid(() => (
-    <Overlay onClose={onClose} open side="right">
+    <Overlay onClose={onClose} onOpen={() => {}} open side="right">
       <div data-body>content</div>
     </Overlay>
   ))
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300)
   const aside = container.querySelector('aside')!
   const body = container.querySelector<HTMLElement>('[data-body]')!
 
@@ -464,7 +474,7 @@ it('ignores multi-touch gestures and cancels an active drag when a second finger
     { clientX: 240, clientY: 50 },
   ])
   expect(aside.style.transform).toBe('')
-  dispatchTouch(body, 'touchend', [])
+  dispatchTouch(body, 'touchend', [{ clientX: 200, clientY: 50 }])
   expect(onClose).not.toHaveBeenCalled()
 
   dispatchTouch(body, 'touchstart', [{ clientX: 100, clientY: 50 }])
@@ -475,6 +485,6 @@ it('ignores multi-touch gestures and cancels an active drag when a second finger
     { clientX: 210, clientY: 60 },
   ])
   expect(aside.style.transform).toBe('')
-  dispatchTouch(body, 'touchend', [])
+  dispatchTouch(body, 'touchend', [{ clientX: 180, clientY: 50 }])
   expect(onClose).not.toHaveBeenCalled()
 })

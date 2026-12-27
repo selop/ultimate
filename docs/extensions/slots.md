@@ -22,7 +22,7 @@ title bar the host shows above every surface.
 | `titlebar.right`       | Title bar, right, before the palette button                                                                           |
 | `header.right`         | Right side of the header, before the panel toggle (`<Header>`)                                                        |
 | `statusline.left`      | Bottom status line, left; monospace, one line (`<StatusLine />`)                                                      |
-| `statusline.right`     | Bottom status line, right (`<StatusLine />`); on a phone only `phone: true` items stay, the rest go behind ⋯          |
+| `statusline.right`     | Bottom status line, right (`<StatusLine />`); on a phone see below                                                    |
 | `composer.top`         | One flex row above the composer box; items are `h-5`, may shrink, `ml-auto` goes right                                |
 | `composer.toolbar`     | Left of the composer's footer; a size container, condense with `@max-md:` (`<Conversation />`)                        |
 | `composer.status`      | Line under the composer; conversation-specific, monospace, one line (`<Conversation />`)                              |
@@ -36,6 +36,14 @@ title bar the host shows above every surface.
 ```tsx
 slots: { 'header.right': [Badge], sidebar: { component: Conversations, order: -1 } }
 ```
+
+On a phone the header keeps only `titlebar.*` items marked `phone: true`; the others move into the top menu, the
+sheet a swipe down on the header (or its surface chevron) opens. That menu also lists every `statusline.*` item, while
+the status line at the bottom stays, with its `phone: true` items inline and the rest behind ⋯.
+
+Swipes open the sidebar, the panel and the top menu from anywhere on a phone, except inside text fields, dialogs,
+menus and elements with computed `touch-action: none`. A surface or control with its own horizontal gestures (a
+slider, a canvas, a carousel) sets `touch-action: none` to keep them.
 
 ## Panels
 

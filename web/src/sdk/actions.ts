@@ -116,7 +116,10 @@ function setRegionOpen(region: Region, open: boolean) {
   })
 }
 
+export const topMenu = cell(false)
+
 function closeOverlays() {
+  topMenu.set(false)
   for (const region of ['sidebar', 'panels'] as const)
     if (overlays(region) && regionOpen(region)) setRegionOpen(region, false)
 }

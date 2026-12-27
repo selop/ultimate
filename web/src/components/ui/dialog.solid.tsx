@@ -33,14 +33,16 @@ function DialogContent<Payload>(
   props: ComponentProps<typeof DialogContentRoot<Payload>> & {
     class?: string
     backdropClass?: string
+    backdropStyle?: JSX.CSSProperties
     showCloseButton?: boolean
   },
 ) {
-  const rest = omit(props, 'class', 'backdropClass', 'children', 'showCloseButton')
+  const rest = omit(props, 'class', 'backdropClass', 'backdropStyle', 'children', 'showCloseButton')
   return (
     <>
       <DialogBackdrop
         class={cn(dialogStyles.overlay, dialogStyles.overlaySolid, props.backdropClass)}
+        style={props.backdropStyle}
       />
       <DialogContentRoot<Payload>
         {...rest}

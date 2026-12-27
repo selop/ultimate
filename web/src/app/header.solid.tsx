@@ -1,7 +1,7 @@
-import { ChevronDown, Command as CommandIcon, Ellipsis, PanelLeft, PanelRight } from '@lucide/solid'
+import { ChevronDown, PanelLeft, PanelRight } from '@lucide/solid'
 import type { JSX } from '@solidjs/web'
 import { cn } from 'cn'
-import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
+import { createMemo, For, onSettled, Show } from 'solid-js'
 import { Button } from '@/components/ui/button.solid.tsx'
 import {
   DropdownMenu,
@@ -11,7 +11,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu.solid.tsx'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover.solid.tsx'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip.solid.tsx'
 import { cell } from '../../../lib/cell.web.ts'
 import {
@@ -23,7 +22,6 @@ import {
   useExtensions,
   useRegionOpen,
   useStore,
-  useSystem,
   useViewport,
 } from '../sdk/hooks.ts'
 import type { ConversationSummary } from '../../../shared/protocol.ts'
@@ -33,7 +31,7 @@ import { useExternal } from '../sdk/page.ts'
 import { HOME, panelItems, slotItems, surfaceItems } from '../sdk/registry.ts'
 import { ContributionError } from './contribution-error.solid.tsx'
 import { CommandKeys, Shortcut, ShortcutCap, useCommandKeys } from './palette.solid.tsx'
-import { projectTitle } from './project.ts'
+import { toggleTopMenu, TopMenu, useTopMenuOpen } from './top-menu.solid.tsx'
 
 export function IconButton(props: {
   label: string
@@ -225,78 +223,32 @@ function CurrentSurfaceIcon() {
   )
 }
 
-function PhoneMore(props: { panels: boolean }) {
-  const [open, setOpen] = createSignal(false)
-  const system = useSystem()
-  const panelOpen = useRegionOpen('panels')
-  const row =
-    'h-9 w-full justify-start gap-2.5 rounded-md px-2 font-mono text-[0.75rem] font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
-  const run = (action: () => void) => () => {
-    setOpen(false)
-    action()
-  }
-  return (
-    <Popover onOpenChange={setOpen} open={open()}>
-      <PopoverTrigger aria-label="More in the top bar" class={barButton}>
-        <Ellipsis aria-hidden="true" class="size-4" />
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        class="flex w-64 max-w-[calc(100vw-1rem)] flex-col gap-0.5 p-1.5 font-mono text-[0.75rem]"
-      >
-        <Show when={projectTitle(system())}>
-          {(name) => (
-            <span class="truncate px-2 pt-1 pb-1.5 section-label" title={system()?.project.root}>
-              {name()}
-            </span>
-          )}
-        </Show>
-        <Show when={props.panels}>
-          <Button
-            aria-label={panelOpen() ? 'Hide the panel' : 'Show the panel'}
-            class={row}
-            onClick={run(actions.togglePanel)}
-            size={null}
-            variant={null}
-          >
-            <PanelRight aria-hidden="true" class="size-4" />
-            {panelOpen() ? 'hide panel' : 'panels'}
-          </Button>
-        </Show>
-        <Button
-          aria-label="Open commands"
-          class={row}
-          onClick={run(actions.openPalette)}
-          size={null}
-          variant={null}
-        >
-          <CommandIcon aria-hidden="true" class="size-4" />
-          commands
-        </Button>
-        <div class="flex flex-wrap items-center gap-1 px-1 pt-1 empty:hidden">
-          <Slot fallback={inlineFailure} name="titlebar.left" phone={false} />
-          <Slot fallback={inlineFailure} name="titlebar.right" phone={false} />
-        </div>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 function PhoneHeader(props: { children?: JSX.Element; sidebar: boolean; panels: boolean }) {
+  const menuOpen = useTopMenuOpen()
+  let header: HTMLElement | undefined
   return (
     <header
       class="flex h-11 shrink-0 items-center gap-0.5 border-b border-border/70 bg-sidebar px-1"
       data-ui="conversation-header"
+      ref={header}
     >
       <Show when={props.sidebar}>
         <IconButton label="Toggle sidebar" onClick={actions.toggleSidebar}>
           <PanelLeft aria-hidden="true" class="size-4" />
         </IconButton>
       </Show>
-      <SurfaceMenu class={cn(barButton, 'w-auto gap-0.5 px-1.5')} label="Switch surface">
+      <Button
+        aria-expanded={menuOpen() ? 'true' : 'false'}
+        aria-label="Switch surface"
+        class={cn(barButton, 'w-auto gap-0.5 px-1.5', menuOpen() && 'bg-accent text-foreground')}
+        onClick={toggleTopMenu}
+        size={null}
+        title="Switch surface"
+        variant={null}
+      >
         <CurrentSurfaceIcon />
         <ChevronDown aria-hidden="true" class="size-3 opacity-60" />
-      </SurfaceMenu>
+      </Button>
       <Show
         when={props.children !== undefined}
         fallback={
@@ -313,8 +265,8 @@ function PhoneHeader(props: { children?: JSX.Element; sidebar: boolean; panels: 
         <Slot fallback={inlineFailure} name="header.right" />
         <Slot fallback={inlineFailure} name="titlebar.left" phone />
         <Slot fallback={inlineFailure} name="titlebar.right" phone />
-        <PhoneMore panels={props.panels} />
       </div>
+      <TopMenu from={() => header} panels={props.panels} />
     </header>
   )
 }
