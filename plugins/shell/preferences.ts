@@ -1,4 +1,4 @@
-import { bool, plugin } from "@earendil-works/pi-roam/v1";
+import { arr, bool, map, plugin, ThingId } from "@earendil-works/pi-roam/v1";
 
 // Each a person's own, on all their devices. Not `shellPlugin`'s, which is the page's alone.
 const shell = plugin("ultimate.shell");
@@ -8,3 +8,10 @@ export const Zoom = shell.preference<boolean>("zoom", { version: 1, schema: bool
 
 /** The project the page is in goes to the top of the sidebar (on-top.ts); off, all stand by name. */
 export const OnTop = shell.preference<boolean>("on-top", { version: 1, schema: bool(), default: true });
+
+/** The order of the project's own plugins' things (apps-order.ts), by project; one without stands by name. */
+export const AppsOrder = shell.preference<Record<string, ThingId[]>>("apps-order", {
+	version: 1,
+	schema: map(arr(ThingId)),
+	default: {},
+});

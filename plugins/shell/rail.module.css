@@ -317,12 +317,12 @@
 	}
 }
 
-:is(.entry, .projectRow):has([data-coding-row]:focus-visible) {
+:is(.entry, .projectRow):has(:is([data-coding-row], [data-coding-thing]):focus-visible) {
 	outline: 1px solid var(--semantic-color-focus-ring);
 	outline-offset: -1px;
 }
 
-:is(.entry, .projectRow):has([data-coding-row]:focus-visible) > :first-child {
+:is(.entry, .projectRow):has(:is([data-coding-row], [data-coding-thing]):focus-visible) > :first-child {
 	outline: none;
 }
 

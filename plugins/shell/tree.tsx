@@ -19,6 +19,7 @@ import { unmarked } from "../shared/first-words.ts";
 import { SpecialistsKind } from "../specialists/contract.ts";
 import { HUE as SPECIALIST_HUE } from "../specialists/contract.web.ts";
 import { Apps } from "./apps.tsx";
+import type { AppsOrders } from "./apps-order.ts";
 import { Ended, NewSession, OneLine } from "./groups.tsx";
 import { Helpers } from "./helpers.tsx";
 import { Links } from "./links.tsx";
@@ -91,6 +92,8 @@ type BlockProps = {
 	readonly model: RailModel;
 	readonly own: RailModel;
 	readonly Places: CodingRailSection["component"] | undefined;
+	/** The orders of the apps; none until they are known. */
+	readonly orders: AppsOrders | undefined;
 	/** Whether the page is in it. */
 	readonly here: boolean;
 	readonly fold: Fold;
@@ -103,6 +106,7 @@ export const ProjectBlock = memo(function ProjectBlock({
 	model,
 	own: rowModel,
 	Places,
+	orders,
 	here,
 	fold,
 	turn,
@@ -388,7 +392,8 @@ export const ProjectBlock = memo(function ProjectBlock({
 	const apps = useProjectThings(model, row, standing?.name, goal, true);
 	const listing = apps.things(row.workspace, row.path, listed, grouping);
 	const appRows = listing.kind === "ready" ? listing.content : [];
-	const hasApps = appRows.length > 0;
+	// Not before their order is known, or they would jump into it.
+	const hasApps = appRows.length > 0 && orders !== undefined;
 	const none = model.thingsShown === "none";
 	return (
 		<AskingNow value={asking}>
@@ -468,7 +473,7 @@ export const ProjectBlock = memo(function ProjectBlock({
 									title={t("concludedTitle")}
 								/>
 							</div>
-							{hasApps ? <Apps model={apps} rows={appRows} /> : null}
+							{hasApps ? <Apps apps={appRows} model={apps} orders={orders} project={row.workspace} /> : null}
 							{specialistsThing === undefined
 								? null
 								: specialists.map((each) => {

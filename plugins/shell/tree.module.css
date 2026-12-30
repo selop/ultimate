@@ -404,6 +404,36 @@
 	justify-self: start;
 }
 
+/* Dragged to another place: the row it was, and a line where it would go. */
+.app[data-dragged] {
+	opacity: 0.5;
+}
+
+.app[data-drop]::before {
+	content: "";
+	position: absolute;
+	z-index: 3;
+	inset-block-start: -1px;
+	inset-inline: 0;
+	block-size: 2px;
+	background: var(--u-brand);
+	pointer-events: none;
+}
+
+.app[data-drop="after"]::before {
+	inset-block: auto -1px;
+}
+
+/* For a screen reader alone. */
+.said {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 /* With nothing below its name, a row and a half, the tile beside the name; on a phone a finger's height. */
 .app[data-one] {
 	display: flex;
